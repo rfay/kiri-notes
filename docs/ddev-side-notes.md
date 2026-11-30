@@ -1,6 +1,25 @@
 # DDEV-side notes
 
-## Workaround branch (tested)
+## Now (Kiri 0.3.0)
+
+Kiri 0.3.0 fixed what the workarounds below were for, so on 2026-11-29
+[ddev/ddev#9167](https://github.com/ddev/ddev/pull/9167) was rebased on main
+0f744c952 and cut down (358b336, "refactor: drop Kiri workarounds that Kiri
+0.3.0 makes unnecessary"). It removed the `copyUIDGID` copy, the router
+recreation fallback, `IsKiriMacOS()`, the macOS port hint, and every Kiri test
+skip or exception. What's left, retitled "feat: detect Kiri as a Docker
+provider":
+
+- `dockerutil.IsKiri()`: `ddev version` reports `docker-platform kiri`, and
+  `ddev utility port-diagnose` says "Kiri".
+- `TestConfigValidate` uses the router's HTTP port, so it passes on any
+  provider run with 8080/8443.
+
+Tested on Homebrew Kiri 0.3.0 on macOS with default router ports
+([results](../results/macos-20261129-arm64-kiri-0.3.0.md)). DDEV main without
+#9167 should behave the same, since only detection differs.
+
+## Workaround branch (history, before Kiri 0.3.0)
 
 [`rfay/ddev:20261120_rfay_kiri_ca_copyuidgid`](https://github.com/rfay/ddev/compare/main...rfay:ddev:20261120_rfay_kiri_ca_copyuidgid),
 now draft PR [ddev/ddev#9167](https://github.com/ddev/ddev/pull/9167) (first
@@ -110,8 +129,8 @@ Related DDEV PRs from the same work, none Kiri-specific:
 component with Kiri's own version (the Engine version is reported as 27.5.1,
 API 1.47). DDEV's provider checks in `pkg/dockerutil/providers.go`
 (`IsDockerDesktop`, `IsOrbStack`, `IsColima`, …) don't match, so Kiri is
-handled as generic Docker. `IsKiri()` and `IsKiriMacOS()` now exist on the PR branch
-(2f098e9).
+handled as generic Docker. `IsKiri()` is on the PR branch; `IsKiriMacOS()` was
+removed with the macOS port workaround (358b336).
 
 ## host.docker.internal / Xdebug
 
@@ -124,10 +143,9 @@ a Mac and on a normal Linux install (the smoke test's host-reachability check).
 
 ## Before proposing the branch upstream
 
-- Run it on the other providers DDEV supports. Podman's `copyUIDGID` handling
-  is the main unknown, especially rootless with keep-id.
-- Decide whether the router fallback is wanted generally. It's cheap: an engine
-  that supports the in-place update never reaches it.
+With only detection left, #9167 changes nothing on other providers, so the
+earlier concerns (Podman's `copyUIDGID` handling, whether the router fallback
+is wanted generally) no longer apply.
 
 ## Router ports on a Mac
 
@@ -138,7 +156,11 @@ wants the same ports by default. Either turn Kiri's domains off (Settings →
 Domains), or give DDEV other router ports. DDEV's port-conflict message could
 mention Kiri the way it mentions other tools.
 
-More important (found 2026-11-22): **Kiri on macOS can't publish any port
+**Fixed in Kiri 0.3.0** (see problem 9 in [kiri-fixes.md](kiri-fixes.md)):
+DDEV's router runs on 127.0.0.1:80/443. The rest of this section describes
+Kiri 0.2.2.
+
+Found 2026-11-22: **Kiri on macOS can't publish any port
 below 1024 on 127.0.0.1 at all**, domains or not, because its engine runs as
 the user and macOS allows unprivileged low ports only on the wildcard address
 (details in the [results](../results/macos-20261122-arm64-brew.md#why-000080-works-and-12700180-doesnt)).

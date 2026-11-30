@@ -2,9 +2,12 @@
 
 ## Waiting on upstream
 
-- [x] **libracoder/kiri#594** (ownership): fixed on Kiri main by #772
-      (2026-11-23), which carries #595 (closed unmerged), for 0.2.3. Nothing
-      left to do there.
+- [x] **Kiri 0.3.0** (2026-11-30) shipped every fix DDEV needed: #772
+      (problem 1), #854 (problem 5), #581 (problem 6), #866 (problem 7),
+      loopback-only low ports on macOS (problem 9), #393, #588 and #682
+      (problems 10–12). Checked on macOS 2026-11-29:
+      [results](results/macos-20261129-arm64-kiri-0.3.0.md).
+- [x] **libracoder/kiri#594** (ownership): fixed by #772, in 0.3.0.
 - [ ] **libracoder/kiri#597** (engine in a user namespace): wait for the
       maintainers to agree on an approach. Then open a PR from
       [`rfay/kiri:20261119_rfay_userns_devices`](https://github.com/rfay/kiri/tree/20261119_rfay_userns_devices),
@@ -23,24 +26,21 @@ output, are in [issues/](issues/README.md); post them from your own `gh`
       release. DDEV side: ddev/ddev#9172.
 - [x] **Problem 7, `volume rm --force` removes a volume in use**: filed as
       [libracoder/kiri#773](https://github.com/libracoder/kiri/issues/773).
-- [ ] Follow draft PR [libracoder/kiri#781](https://github.com/libracoder/kiri/pull/781)
-      (the fix for #773). Before marking it ready, ideally rerun the #773
-      repro against an engine built from the branch (needs a Rust toolchain on
-      a Mac, or the Linux engine via `scripts/build-kiri-linux.sh`).
-- [ ] Problem 9, macOS low ports on 127.0.0.1: a docs note or a feature
-      request (privileged helper), low priority.
-- [ ] Problem 8 (error reporting, `--entrypoint ''`): optional, cosmetic.
-- [ ] Ask for a release with #393 (image labels) and #588 (`--volumes-from`),
-      which DDEV needs (`ddev delete` leaving images, `ddev auth ssh`).
+- [x] #773 fixed by libracoder/kiri#866, in 0.3.0; draft PR
+      [libracoder/kiri#781](https://github.com/libracoder/kiri/pull/781) is closed.
+- [x] Problem 9, macOS low ports on 127.0.0.1: fixed in 0.3.0 (wildcard bind,
+      loopback connections only).
+- [ ] Problem 8 (missing command and unknown exec user reported as output, not
+      an API error): optional, cosmetic. `--entrypoint ''` is fixed in 0.3.0.
+- [x] #393 (image labels) and #588 (`--volumes-from`) released in 0.3.0.
 
 ## Problem 5: a running container can't leave its first network
 
 - [x] Filed as [libracoder/kiri#789](https://github.com/libracoder/kiri/issues/789)
       (2026-11-23), with a plain `docker` repro run on Kiri 0.2.2 and Docker
       (OrbStack). Fix in draft PR
-      [libracoder/kiri#810](https://github.com/libracoder/kiri/pull/810):
-      follow it, and mark it ready when you're happy with it. Until it ships
-      in a release, DDEV needs #9167's router fallback on Kiri.
+      [libracoder/kiri#810](https://github.com/libracoder/kiri/pull/810),
+      shipped through #854 in 0.3.0. #9167's router fallback is removed.
 
 ## macOS: the Finder mount hangs (not filed yet)
 
@@ -68,9 +68,12 @@ Why it matters: DDEV works without it. But anything that walks the home
 folder (Finder, Spotlight, backups, `find ~`) can hang on a dead `~/Kiri`,
 and a stuck reader stops Kiri from quitting.
 
+On 2026-11-29, with Kiri 0.3.0 opened by `open -a Kiri`, `ls ~/Kiri` worked.
+It may have been how the engine was started, or a 0.2.2 bug.
+
 Before filing:
 
-- [ ] Reproduce with the app opened normally (`open -a Kiri`), not
+- [x] Reproduce with the app opened normally (`open -a Kiri`), not
       `kiri daemon`, on a Mac where someone can answer prompts. If it works
       there, the cause may be how the engine was started (or a macOS prompt
       nobody could answer), and it may not be a Kiri bug.
@@ -93,24 +96,16 @@ Before filing:
       (Docker rootless fix 10c275d09), [#9171](https://github.com/ddev/ddev/pull/9171),
       [#9173](https://github.com/ddev/ddev/pull/9173) and
       [#9176](https://github.com/ddev/ddev/pull/9176); mark them ready when green.
-- [ ] When Kiri 0.2.3 (or later) is out with #772 (problem 1), #581
-      (problem 6), #588 (problem 11), #393 (problem 10) and #682 (problem 12),
-      retest #9167 on it. Those problems should be gone, and #9167 may only be
-      worth keeping for the router fallback: problem 5 (a running container
-      can't leave its first network, libracoder/kiri#789) is still on Kiri
-      main (5fa739a).
+- [x] Retested on Kiri 0.3.0 (2026-11-29): every problem is gone, problem 5
+      included. #9167 was rebased on main and cut down to Kiri detection
+      (358b336).
+- [ ] Decide whether #9167 (now only `docker-platform kiri` and a
+      `TestConfigValidate` fix) is worth marking ready.
 
-- [ ] [ddev/ddev#9167](https://github.com/ddev/ddev/pull/9167) (draft) is the
-      branch. Works on Homebrew Kiri 0.2.2 on macOS, with DDEV's full test
-      suites run (2026-11-22). Still open before marking it ready:
-  - run it on Podman (rootless with keep-id, and rootful), Colima, OrbStack,
-    Rancher Desktop and Docker Desktop. `copyUIDGID` handling is the main unknown;
-  - run the relevant DDEV tests (router and start tests) with the
-    workspace-wide Docker lock;
-  - if Kiri ships #595 and a fix for problem 5 first, the branch may only be
-    worth keeping for the router fallback, or not at all.
-- [x] `IsKiri()`/`IsKiriMacOS()`, `docker-platform kiri`, and a hint for the
-      macOS privileged-port failure: on the #9167 branch (2f098e9).
+- [x] The cross-provider checks planned for #9167 (Podman `copyUIDGID`,
+      router fallback) no longer apply: those changes are gone.
+- [x] `IsKiri()` and `docker-platform kiri` on the #9167 branch.
+      `IsKiriMacOS()` and the macOS port hint were removed in 358b336.
 - [x] PostgreSQL 15–17 snapshot restore on macOS: a DDEV regression from
       #8379, reproduced on OrbStack, fixed in draft PR
       [ddev/ddev#9171](https://github.com/ddev/ddev/pull/9171) with a test that
@@ -119,8 +114,8 @@ Before filing:
 - [ ] Separate DDEV fixes: `TestProcessHooks` (stale expected output) and
       `TestUtilityDiagnoseCmd/OutsideHomeDirectory` (copies into an existing
       directory). Both only run with `DDEV_RUN_TEST_ANYWAY`/`DDEV_TEST_OUTSIDE_HOME`.
-- [ ] A Kiri CI job for DDEV would need router ports 8080/8443, as
-      `.buildkite/test.sh` sets for rootless Podman and socktainer.
+- [ ] A Kiri CI job for DDEV: with 0.3.0 the default router ports work, so it
+      needs no special settings.
 
 ## Testing
 
@@ -135,7 +130,9 @@ Before filing:
       DDEV's default ports can't work on Kiri on a Mac at all (problem 9).
 - [ ] `TestDebugRebuildCmd`: xhgui never got healthy inside the test (2 of 2)
       but always did by hand. Look again if it shows up elsewhere.
-- [ ] The Finder mount hang wasn't rechecked with the app opened normally.
+- [x] Finder mount rechecked with the app opened normally (0.3.0): works.
+- [ ] Rerun DDEV's full `testpkg`/`testcmd` on Kiri 0.3.0 (only the tests
+      #9167 used to skip or relax were run on 2026-11-29).
 - [ ] Try Kiri installed normally on Linux (`.deb` with systemd, not nested),
       where only #594 should matter. The `host.docker.internal` check is a
       real test there.

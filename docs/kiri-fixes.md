@@ -2,12 +2,19 @@
 
 Code references are to `libracoder/kiri` main at `d80976c` (Kiri 0.2.2 plus a few commits).
 
+**Kiri 0.3.0 (2026-11-30) fixes problems 1, 5, 6, 7, 9, 10, 11 and 12, and
+part of 8**, each checked on macOS
+([results](../results/macos-20261129-arm64-kiri-0.3.0.md)). Problems 2 and 3
+only matter when the engine itself runs nested. The sections below are kept
+as the record of what went wrong and why.
+
 ## 1. Copy-in drops the archive's owners: breaks DDEV everywhere
 
 - Upstream: issue [libracoder/kiri#594](https://github.com/libracoder/kiri/issues/594), PR [libracoder/kiri#595](https://github.com/libracoder/kiri/pull/595) (closed unmerged).
   **Fixed on Kiri main by #772** on 2026-11-23: it carries #595 (Randy kept
   as co-author) and adds Docker's `copyUIDGID` / `Config.User` behavior. The
   maintainer says it's for 0.2.3.
+- **Fixed in Kiri 0.3.0.** A copied tar keeps its owners, and DDEV's CA is the host user's.
 - Branch: [`rfay/kiri:20261119_rfay_archive_keep_owners`](https://github.com/rfay/kiri/tree/20261119_rfay_archive_keep_owners) (signed, one commit)
 
 **Symptom in DDEV.** `ddev start` builds the images and starts the containers,
@@ -153,6 +160,9 @@ more than unplug it".
   without a disconnect. That is a bigger change than #595, so an issue first.
 - In DDEV (done on the branch above, and tested): if the in-place update
   fails, recreate the router as DDEV did before the in-place update existed.
+- **Fixed in Kiri 0.3.0** by libracoder/kiri#854, which shipped #810. A
+  running container leaves its first network and rejoins it with new aliases,
+  and DDEV updates the router in place.
 
 ## 6. A name on two networks resolves on the wrong one: projects see each other's services
 
@@ -161,6 +171,7 @@ more than unplug it".
   #581** on 2026-11-19, after 0.2.2. The draft in
   [issues/03-dns-network-order.md](../issues/03-dns-network-order.md) wasn't
   posted.
+- **Fixed in Kiri 0.3.0.** Each of two projects reaches its own `db`.
   Found on macOS 2026-11-22, Kiri 0.2.2
   ([results](../results/macos-20261122-arm64-brew.md#step-3-two-projects-share-db-problem-6)).
 - Confirmed against Docker on 2026-11-23 (OrbStack 29.8.2 and Colima 29.5.2):
@@ -214,7 +225,9 @@ fixes ddev/ddev#8390). Implemented in draft PR
 - Upstream: [libracoder/kiri#773](https://github.com/libracoder/kiri/issues/773)
   (filed 2026-11-23); still on main 099f22c (`engine.rs`, `volume_remove`:
   the in-use check is skipped when `force` is set).
-- Fix: draft PR [libracoder/kiri#781](https://github.com/libracoder/kiri/pull/781)
+- **Fixed in Kiri 0.3.0** by libracoder/kiri#866: `volume rm --force` of a
+  volume in use answers `volume is in use`.
+- Earlier fix: draft PR [libracoder/kiri#781](https://github.com/libracoder/kiri/pull/781)
   (`rfay:20261123_volume_rm_force_in_use`, one commit, signed by Randy). The
   in-use refusal no longer depends on `force`; `force` still overrides the
   damaged-list refusal. Its unit test fails without the change. The full
@@ -233,6 +246,9 @@ relies on the refusal to tell the user which containers hold the volume
 
 ## 8. Small differences (cosmetic for DDEV)
 
+In Kiri 0.3.0, `--entrypoint ''` works; the missing-command and
+unknown-exec-user differences remain.
+
 - A missing command: `docker run busybox nocommandbythatname` starts the
   container, which exits 127 with `kiri: cannot start container: … executable
   file not found in $PATH`. Docker fails the start request itself (and
@@ -246,7 +262,7 @@ relies on the refusal to tell the user which containers hold the volume
   output and exits non-zero; Docker returns an API error and no output
   (`TestCmdExecTerminalChild/daemon_error`).
 
-## 10. Image labels missing (0.2.2 only; fixed on Kiri main)
+## 10. Image labels missing (0.2.2 only; fixed in 0.3.0)
 
 `docker image inspect` of an image DDEV built shows `Config.Labels=null`, and
 `docker images --filter label=com.ddev.site-name` finds nothing. DDEV finds a
@@ -260,7 +276,7 @@ project's images by label, so on 0.2.2:
 Kiri main has the fix: d80976c "Engine: expose image Config.Labels and inherit
 image labels on container create" (libracoder/kiri#393). Needs a release.
 
-## 11. `--volumes-from` mounts nothing (0.2.2 only; fixed on Kiri main)
+## 11. `--volumes-from` mounts nothing (0.2.2 only; fixed in 0.3.0)
 
 `docker run --volumes-from ddev-ssh-agent busybox ls /tmp/.ssh-agent` →
 `No such file or directory`, though `ddev-ssh-agent` has named volumes on
@@ -280,6 +296,8 @@ main has the fix: 46b32cd "eight Docker behaviour differences fixed
 (--volumes-from, --pid, docker top, exposed ports, connection close)" (#588).
 
 ## 12. Images with more than 58 layers can't run: MySQL 8.4 and 9.7 are unusable
+
+**Fixed in Kiri 0.3.0**: a 71-layer image runs, and a `mysql:8.4` project starts.
 
 - Upstream: **fixed on Kiri main** by a3b8ff0 "Guest: images of 60 or more
   layers start" (libracoder/kiri#682, 2026-11-21, after 0.2.2): when the
@@ -322,6 +340,12 @@ container failing right after a build); it's this limit, reproducible every
 time.
 
 ## 9. macOS: no ports below 1024 on 127.0.0.1
+
+**Fixed in Kiri 0.3.0**, the second way suggested below: for
+`-p 127.0.0.1:80:80` Kiri listens on `*:80` and serves only loopback
+connections (from the Mac's LAN address the connection is reset). Unprivileged
+ports are still bound to 127.0.0.1. DDEV's router works on its default
+127.0.0.1:80/443, and #9167 no longer carries the port hint.
 
 - Not a Kiri bug as such; macOS lets an unprivileged process bind ports below
   1024 only on the wildcard address, and Kiri's engine runs as the user.

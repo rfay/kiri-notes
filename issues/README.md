@@ -7,12 +7,12 @@ Docker 29.5.2 for the DNS one). Sessions working from this repository can't
 post to `libracoder/kiri`, so post them from your own shell. Kiri's
 CONTRIBUTING asks for its bug form and disclosure of AI use; adjust as needed.
 
-| File | Problem | Status (2026-11-23) |
+| File | Problem | Status (2026-11-29) |
 |---|---|---|
-| [01-layer-limit.md](01-layer-limit.md) | 12: images with more than 58 layers can't start | **not posted**: already fixed on Kiri main (a3b8ff0, libracoder/kiri#682) |
-| [02-volume-rm-force.md](02-volume-rm-force.md) | 7: `volume rm --force` removes a volume in use | **posted**: [libracoder/kiri#773](https://github.com/libracoder/kiri/issues/773) |
-| [04-running-first-network.md](04-running-first-network.md) | 5: a running container can't leave its first network | **posted**: [libracoder/kiri#789](https://github.com/libracoder/kiri/issues/789) |
-| [03-dns-network-order.md](03-dns-network-order.md) | 6: multi-network DNS answers from a different network than Docker | **not posted**: duplicate of [libracoder/kiri#294](https://github.com/libracoder/kiri/issues/294), fixed on Kiri main by #581 |
+| [01-layer-limit.md](01-layer-limit.md) | 12: images with more than 58 layers can't start | **not posted**: already fixed on Kiri main (a3b8ff0, libracoder/kiri#682); released in 0.3.0 |
+| [02-volume-rm-force.md](02-volume-rm-force.md) | 7: `volume rm --force` removes a volume in use | **posted**: [libracoder/kiri#773](https://github.com/libracoder/kiri/issues/773); fixed by #866 in 0.3.0 |
+| [04-running-first-network.md](04-running-first-network.md) | 5: a running container can't leave its first network | **posted**: [libracoder/kiri#789](https://github.com/libracoder/kiri/issues/789); fixed by #854 in 0.3.0 |
+| [03-dns-network-order.md](03-dns-network-order.md) | 6: multi-network DNS answers from a different network than Docker | **not posted**: duplicate of [libracoder/kiri#294](https://github.com/libracoder/kiri/issues/294), fixed on Kiri main by #581; released in 0.3.0 |
 
 To post one (title from the first line, body from the rest):
 
