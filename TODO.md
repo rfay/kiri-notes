@@ -30,8 +30,13 @@ output, are in [issues/](issues/README.md); post them from your own `gh`
       [libracoder/kiri#781](https://github.com/libracoder/kiri/pull/781) is closed.
 - [x] Problem 9, macOS low ports on 127.0.0.1: fixed in 0.3.0 (wildcard bind,
       loopback connections only).
-- [ ] Problem 8 (missing command and unknown exec user reported as output, not
-      an API error): optional, cosmetic. `--entrypoint ''` is fixed in 0.3.0.
+- [x] Problem 8 (missing command and unknown exec user reported as output, not
+      an API error): filed 2026-12-01 as
+      [libracoder/kiri#1121](https://github.com/libracoder/kiri/issues/1121)
+      ([draft](issues/05-start-errors.md)), after it failed two DDEV tests in
+      Buildkite. `--entrypoint ''` is fixed in 0.3.0.
+- [ ] When #1121 is fixed and released, drop the `IsKiri()` branches in
+      `TestRunSimpleContainer` and `TestCmdExecTerminalChild` (#9167).
 - [x] #393 (image labels) and #588 (`--volumes-from`) released in 0.3.0.
 
 ## Problem 5: a running container can't leave its first network
@@ -114,8 +119,14 @@ Before filing:
 - [ ] Separate DDEV fixes: `TestProcessHooks` (stale expected output) and
       `TestUtilityDiagnoseCmd/OutsideHomeDirectory` (copies into an existing
       directory). Both only run with `DDEV_RUN_TEST_ANYWAY`/`DDEV_TEST_OUTSIDE_HOME`.
-- [ ] A Kiri CI job for DDEV: with 0.3.0 the default router ports work, so it
-      needs no special settings.
+- [x] A Kiri CI job for DDEV: Buildkite pipeline
+      [`macos-kiri`](https://buildkite.com/ddev/macos-kiri) (2026-11-30),
+      `main` only, on `tb-macos-arm64-5`, `-6` and `-7` with tag `kiri=true`.
+      Kiri's domain ports are moved to 38080/38443 so DDEV's router keeps
+      80/443 ([results](results/buildkite-20261201-macos-kiri.md)).
+- [ ] Watch [macos-kiri build 4](https://buildkite.com/ddev/macos-kiri/builds/4),
+      the first run with #9167's test changes for problem 8. Then decide on
+      marking #9167 ready.
 
 ## Testing
 
@@ -131,8 +142,10 @@ Before filing:
 - [ ] `TestDebugRebuildCmd`: xhgui never got healthy inside the test (2 of 2)
       but always did by hand. Look again if it shows up elsewhere.
 - [x] Finder mount rechecked with the app opened normally (0.3.0): works.
-- [ ] Rerun DDEV's full `testpkg`/`testcmd` on Kiri 0.3.0 (only the tests
-      #9167 used to skip or relax were run on 2026-11-29).
+- [x] Rerun DDEV's tests on Kiri 0.3.0: Buildkite build 3 (2026-12-01,
+      `GOTEST_SHORT`) passed all but the two problem-8 tests.
+- [ ] A run without `GOTEST_SHORT` (every test site) on Kiri 0.3.0 hasn't
+      happened yet.
 - [ ] Try Kiri installed normally on Linux (`.deb` with systemd, not nested),
       where only #594 should matter. The `host.docker.internal` check is a
       real test there.

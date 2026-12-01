@@ -11,13 +11,20 @@ On Linux it starts containers directly on the host kernel. It installs a
 generic Docker; [ddev/ddev#9167](https://github.com/ddev/ddev/pull/9167) adds
 detection (`docker-platform kiri`).
 
-## Status (2026-11-29)
+## Status (2026-12-01)
 
 **Kiri 0.3.0 fixes every problem that stopped DDEV**, so DDEV works on it with
 its default settings, including router ports 80/443 on a Mac.
 
+DDEV's test suite now runs on Kiri in Buildkite (`macos-kiri`, on
+`tb-macos-arm64-5`, `-6` and `-7`). The first full run passed everything
+except two tests that hit problem 8, now
+[libracoder/kiri#1121](https://github.com/libracoder/kiri/issues/1121); #9167
+adjusts those tests ([results](results/buildkite-20261201-macos-kiri.md)).
+
 | Platform | Kiri | Result |
 |---|---|---|
+| macOS arm64 testbots, Buildkite `macos-kiri`, DDEV #9167 | 0.3.0 | DDEV's test suite (`GOTEST_SHORT`): `pkg/ddevapp` 523 tests, no failures; 3 failures elsewhere, all problem 8 ([results](results/buildkite-20261201-macos-kiri.md)) |
 | macOS arm64, **Homebrew Kiri 0.3.0**, DDEV #9167 at 358b336 (main plus Kiri detection) | 0.3.0 | **Works with the default router ports 80/443**: 18/18, two projects at once, router updated in place, each project reaches its own `db`, `mysql:8.4` starts ([results](results/macos-20261129-arm64-kiri-0.3.0.md)) |
 | Linux, Kiri engine nested in a privileged container on a user-namespaced Docker (a Coder workspace) | 0.2.2 / main d80976c **with 3 patches** | One project works: 17 of 18 smoke checks pass, and the one failure comes from the nesting (see [docs/linux-nested-setup.md](docs/linux-nested-setup.md)). A **second** project fails to start while the router runs (problem 5) unless DDEV has the workaround branch |
 | Same, Kiri **without** the ownership fix, DDEV from [`rfay/ddev:20261120_rfay_kiri_ca_copyuidgid`](https://github.com/rfay/ddev/compare/main...rfay:ddev:20261120_rfay_kiri_ca_copyuidgid) | d80976c with only the user-namespace patches | Two projects at once, 17 of 18 checks each (same nesting-only failure) |
@@ -45,7 +52,7 @@ both until 0.3.0; those workarounds are gone now
 | 5 | `POST /networks/{id}/disconnect` refused (409) for a running container's first network; Docker allows it | **everyone running more than one DDEV project**: DDEV updates the router's aliases by disconnect/reconnect | [libracoder/kiri#789](https://github.com/libracoder/kiri/issues/789) (follow-on to #418) | **fixed in 0.3.0** by #854, which shipped #810; DDEV's router fallback removed from #9167 |
 | 6 | A name on two networks resolves on the wrong one: `db` in one project reaches **another project's** database | **everyone running more than one DDEV project** | [libracoder/kiri#294](https://github.com/libracoder/kiri/issues/294) | **fixed in 0.3.0** by #581. DDEV side: [ddev/ddev#9172](https://github.com/ddev/ddev/issues/9172) |
 | 7 | `volume rm --force` removes a volume a container uses (data lost); Docker refuses | everyone; DDEV's `RemoveVolume` uses force | [libracoder/kiri#773](https://github.com/libracoder/kiri/issues/773) | **fixed in 0.3.0** by #866 |
-| 8 | Missing command / unknown exec user reported as output and exit code, not an API error; `--entrypoint ''` broken | cosmetic for DDEV | not reported | `--entrypoint ''` fixed in 0.3.0; the other two remain, none needed |
+| 8 | Missing command / unknown exec user reported as output and exit code, not an API error; `--entrypoint ''` broken | cosmetic for DDEV; two DDEV tests | [libracoder/kiri#1121](https://github.com/libracoder/kiri/issues/1121) (filed 2026-12-01) | `--entrypoint ''` fixed in 0.3.0; the other two remain. #9167 makes `TestRunSimpleContainer` and `TestCmdExecTerminalChild` accept them on Kiri |
 | 9 | macOS: no ports below 1024 on 127.0.0.1 (macOS rule; the engine runs as the user) | **every Mac user**: DDEV's router defaults to 127.0.0.1:80/443 | not a bug as such | **fixed in 0.3.0**: Kiri binds the wildcard address and serves only loopback connections; DDEV's port hint removed from #9167 |
 | 10 | Image labels dropped | `ddev delete` leaves images; image-tag checks | not reported | **fixed in 0.3.0** (#393) |
 | 11 | `--volumes-from` mounts nothing | default `ddev auth ssh` (use `ddev auth ssh -f <key>`) | not reported | **fixed in 0.3.0** (#588) |
@@ -89,7 +96,7 @@ ROUTER_IP=<engine IP printed above> scripts/ddev-smoke-test.sh ~/kiri-test/proj/
 - [docs/macos-testing-plan.md](docs/macos-testing-plan.md): instructions for a macOS agent to repeat the evaluation
 - [docs/ddev-side-notes.md](docs/ddev-side-notes.md): DDEV's Kiri detection, the workarounds it used to carry, and other DDEV notes
 - [docs/macos-agent-prompt.md](docs/macos-agent-prompt.md): the prompt to hand a macOS agent
-- `results/`: one file per test run ([macOS 2026-11-20](results/macos-20261120-arm64.md), [macOS 2026-11-22, Homebrew Kiri + DDEV #9167 + DDEV's test suites](results/macos-20261122-arm64-brew.md), [macOS 2026-11-29, Homebrew Kiri 0.3.0](results/macos-20261129-arm64-kiri-0.3.0.md))
+- `results/`: one file per test run ([macOS 2026-11-20](results/macos-20261120-arm64.md), [macOS 2026-11-22, Homebrew Kiri + DDEV #9167 + DDEV's test suites](results/macos-20261122-arm64-brew.md), [macOS 2026-11-29, Homebrew Kiri 0.3.0](results/macos-20261129-arm64-kiri-0.3.0.md), [Buildkite macos-kiri 2026-12-01](results/buildkite-20261201-macos-kiri.md))
 - `scripts/`
   - `build-kiri-linux.sh`: build Kiri's static Linux engine from a checkout, in a Rust container
   - `run-kiri-engine.sh` (with `engine-entrypoint.sh`): run that engine in a privileged container and create a docker context

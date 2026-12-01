@@ -120,6 +120,28 @@ Platform-specific items are marked.
   (it exits the process), and every later test in the package doesn't run.
   Check the last `=== RUN` before trusting the totals.
 
+## Buildkite testbots
+
+- Open Kiri once over Screen Sharing (`open -a Kiri`): it asks for an admin
+  password, which nobody can answer over ssh.
+- Kiri 0.3.0 puts `kiri` and its own `docker` in `~/.kiri/bin` and adds that
+  to `PATH` only in shell startup files. The Buildkite agent's `PATH` comes
+  from its LaunchAgent, so jobs didn't find `kiri` until `lib-provider.sh`
+  appended `~/.kiri/bin`.
+- `open -a Kiri` didn't relink `/var/run/docker.sock` on the testbots; it
+  still points at OrbStack. Jobs use `DOCKER_CONTEXT`, so it doesn't matter.
+- The agent service is `buildkite-agent@4`
+  (`brew services restart buildkite-agent@4`). Restart only an idle agent; a
+  restart kills the running job. New tags take effect only after a restart.
+- `macos-kiri` cancels a running build when a newer one starts on the same
+  branch.
+- A PR build from a fork has to name the PR:
+  `bk build create --pipeline macos-kiri --branch rfay:<branch> --commit <full sha> --pull-request-id <N> --pull-request-base-branch main --pull-request-repository https://github.com/rfay/ddev.git --ignore-branch-filters --yes`.
+  Check the full sha with `git rev-parse`; a wrong one makes a build that
+  can't check out.
+- Other providers' jobs share the bots, so test Kiri by hand there only with
+  `DOCKER_CONTEXT=kiri` and nothing that publishes ports or powers off DDEV.
+
 ## Process
 
 - Sessions can't attach `libracoder/kiri` (refused). The `gh` on a session's

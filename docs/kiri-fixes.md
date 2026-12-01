@@ -247,7 +247,10 @@ relies on the refusal to tell the user which containers hold the volume
 ## 8. Small differences (cosmetic for DDEV)
 
 In Kiri 0.3.0, `--entrypoint ''` works; the missing-command and
-unknown-exec-user differences remain.
+unknown-exec-user differences remain. They failed two DDEV tests in Buildkite,
+so they're reported as
+[libracoder/kiri#1121](https://github.com/libracoder/kiri/issues/1121)
+(2026-12-01), and #9167 makes those tests accept Kiri's behavior.
 
 - A missing command: `docker run busybox nocommandbythatname` starts the
   container, which exits 127 with `kiri: cannot start container: … executable
